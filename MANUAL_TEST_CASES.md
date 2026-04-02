@@ -1,6 +1,11 @@
 # SLO Advisor — Manual Test Cases
 
-## Setup
+## Prerequisites
+
+The API must be running with seeded data. If you haven't set it up yet, see
+the **Local Testing** section in [README.md](README.md).
+
+Once the API is running, define these shell variables and helper in your terminal:
 
 ```bash
 API_KEY="X-API-Key: demo-api-key-123"
@@ -9,15 +14,115 @@ CT="Content-Type: application/json"
 
 # Helper: pretty-print response with HTTP status code
 call() {
-  local response status
-  response=$(curl -s -w "\n%{http_code}" "$@")
-  status=$(echo "$response" | tail -1)
-  body=$(echo "$response" | sed '$d')
-  echo "--- HTTP $status ---"
+  local resp code body
+  resp=$(curl -s -w "\n%{http_code}" "$@")
+  code=$(echo "$resp" | tail -1)
+  body=$(echo "$resp" | sed '$d')
+  echo "--- HTTP $code ---"
   echo "$body" | jq . 2>/dev/null || echo "$body"
   echo
 }
 ```
+
+Verify the server is healthy before proceeding:
+
+```bash
+call http://localhost:8000/health
+```
+**Expected:** HTTP 200 — `{"status": "ok"}`
+
+---
+
+## 0. Seed Data Reference
+
+The seed loader (`python -m seed.loader`) creates the following data that all
+subsequent tests rely on. **You do not need to run these commands** if you used
+the setup script — they are here for reference and for anyone starting from a
+blank database.
+
+### 0.1 Register services (20 microservices)
+
+```bash
+# CRITICAL tier
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"api-gateway","tier":"CRITICAL","owner":"platform-team","type":"INTERNAL"}'
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"payment-service","tier":"CRITICAL","owner":"payments-team","type":"INTERNAL"}'
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"user-service","tier":"CRITICAL","owner":"identity-team","type":"INTERNAL"}'
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"order-service","tier":"CRITICAL","owner":"orders-team","type":"INTERNAL"}'
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"external-payment-api","tier":"CRITICAL","owner":"external","type":"EXTERNAL"}'
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"postgres-main","tier":"CRITICAL","owner":"platform-team","type":"DATASTORE"}'
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"auth-service","tier":"CRITICAL","owner":"identity-team","type":"INTERNAL"}'
+
+# IMPORTANT tier
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"checkout-service","tier":"IMPORTANT","owner":"payments-team","type":"INTERNAL"}'
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"inventory-service","tier":"IMPORTANT","owner":"inventory-team","type":"INTERNAL"}'
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"search-service","tier":"IMPORTANT","owner":"search-team","type":"INTERNAL"}'
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"shipping-service","tier":"IMPORTANT","owner":"logistics-team","type":"INTERNAL"}'
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"external-shipping-api","tier":"IMPORTANT","owner":"external","type":"EXTERNAL"}'
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"redis-cache","tier":"IMPORTANT","owner":"platform-team","type":"DATASTORE"}'
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"elasticsearch","tier":"IMPORTANT","owner":"platform-team","type":"DATASTORE"}'
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"cdn-service","tier":"IMPORTANT","owner":"platform-team","type":"INTERNAL"}'
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"catalog-service","tier":"IMPORTANT","owner":"catalog-team","type":"INTERNAL"}'
+
+# STANDARD tier
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"notification-service","tier":"STANDARD","owner":"comms-team","type":"INTERNAL"}'
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"recommendation-engine","tier":"STANDARD","owner":"ml-team","type":"INTERNAL"}'
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"analytics-service","tier":"STANDARD","owner":"data-team","type":"INTERNAL"}'
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services" -d '{"service_name":"email-provider","tier":"STANDARD","owner":"external","type":"EXTERNAL"}'
+```
+
+### 0.2 Ingest dependencies (28 edges)
+
+The IDs below assume the services were created in the order above (api-gateway=1,
+payment-service=2, ...). If your IDs differ, adjust accordingly.
+
+```bash
+call -X POST -H "$API_KEY" -H "$CT" "$BASE/services/dependencies" -d '{
+  "dependencies": [
+    {"from_id":1, "to_id":8,  "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":1, "to_id":3,  "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":1, "to_id":10, "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":1, "to_id":15, "call_type":"SYNC",  "criticality":"SOFT"},
+    {"from_id":1, "to_id":7,  "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":1, "to_id":16, "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":8, "to_id":2,  "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":8, "to_id":9,  "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":8, "to_id":17, "call_type":"ASYNC", "criticality":"SOFT"},
+    {"from_id":8, "to_id":4,  "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":2, "to_id":5,  "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":2, "to_id":6,  "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":9, "to_id":6,  "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":9, "to_id":13, "call_type":"SYNC",  "criticality":"SOFT"},
+    {"from_id":3, "to_id":6,  "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":3, "to_id":13, "call_type":"SYNC",  "criticality":"SOFT"},
+    {"from_id":4, "to_id":6,  "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":10,"to_id":14, "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":10,"to_id":16, "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":18,"to_id":3,  "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":18,"to_id":16, "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":4, "to_id":11, "call_type":"ASYNC", "criticality":"SOFT"},
+    {"from_id":11,"to_id":12, "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":17,"to_id":20, "call_type":"ASYNC", "criticality":"HARD"},
+    {"from_id":7, "to_id":6,  "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":7, "to_id":13, "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":19,"to_id":6,  "call_type":"SYNC",  "criticality":"HARD"},
+    {"from_id":16,"to_id":6,  "call_type":"SYNC",  "criticality":"HARD"}
+  ]
+}'
+```
+
+### 0.3 Run the recommendation pipeline
+
+This generates SLO recommendations for all services. Takes ~30-60s with LLM
+calls, or ~2s with template fallback (no Azure OpenAI credentials).
+
+```bash
+call -X POST -H "$API_KEY" "$BASE/pipeline/run"
+```
+**Expected:** HTTP 200 — `{"status": "completed", "services_processed": 20}`
+
+After this step, the database has services, dependencies, 30 days of synthetic
+metrics, knowledge chunks, and recommendations for every service. All tests
+below can now be executed.
 
 ---
 
@@ -29,11 +134,11 @@ call -H "$API_KEY" "$BASE/services?page_size=1"
 ```
 **Expected:** HTTP 200 — JSON with `services` array
 
-### 1.2 Missing API key returns 401
+### 1.2 Missing API key returns 422
 ```bash
 call "$BASE/services"
 ```
-**Expected:** HTTP 401 — `"Missing X-API-Key header"`
+**Expected:** HTTP 422 — `"Field required"` (FastAPI rejects before auth check)
 
 ### 1.3 Wrong API key returns 401
 ```bash
@@ -212,7 +317,7 @@ call -H "$API_KEY" "$BASE/services/1/dependency-graph?depth=5"
 ```bash
 call -X POST -H "$API_KEY" "$BASE/pipeline/run"
 ```
-**Expected:** HTTP 200 — `status`: "completed", `services_processed`: 20 (or 21+ if test-service was added). Takes ~30-60s due to LLM calls.
+**Expected:** HTTP 200 — `status`: "completed", `services_processed`: 20 (or more if extra services were added). Takes ~30-60s with LLM, ~2s without.
 
 ### 5.2 Get recommendation for CRITICAL service (api-gateway)
 ```bash
@@ -423,16 +528,7 @@ call -H "$API_KEY" "$BASE/recommendations/audit-log?page_size=2&page=1"
 
 ---
 
-## 9. Health Check
-
-```bash
-call http://localhost:8000/health
-```
-**Expected:** HTTP 200 — `{"status": "ok"}`
-
----
-
-## 10. End-to-End Workflow
+## 9. End-to-End Workflow
 
 Full lifecycle: register -> dependencies -> graph -> pipeline -> review -> impact -> accept -> audit.
 
@@ -511,7 +607,7 @@ call -H "$API_KEY" "$BASE/recommendations/audit-log?service_id=$BILLING_ID"
 ## Cleanup (optional)
 
 ```bash
-# Remove test dependencies
+# Remove test dependencies created during testing
 curl -s -X DELETE -H "$API_KEY" -H "$CT" "$BASE/services/dependencies" \
   -d "{\"from_id\":$BILLING_ID,\"to_id\":3}" | jq .
 curl -s -X DELETE -H "$API_KEY" -H "$CT" "$BASE/services/dependencies" \

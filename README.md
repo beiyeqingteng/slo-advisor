@@ -86,6 +86,68 @@ curl -s -X POST -H "$API_KEY" -H "Content-Type: application/json" \
 - **Stage 2 (Statistics):** 30-day percentile analysis + error budget > candidate SLO
 - **Stage 3 (LLM):** RAG retrieval + structured JSON output > explanation + confidence
 
+## Local Testing
+
+### Prerequisites
+
+- Python 3.12+
+- Docker (for PostgreSQL)
+- (Optional) Azure OpenAI credentials for LLM-powered explanations
+
+### Setup
+
+```bash
+# 1. Start PostgreSQL with pgvector
+docker compose up db -d
+
+# 2. Install dependencies
+pip install -e ".[dev]"
+
+# 3. Set environment variables
+#    If you have Azure OpenAI credentials, set them for real LLM explanations:
+export AZURE_OPENAI_ENDPOINT="https://your-resource.cognitiveservices.azure.com/"
+export AZURE_OPENAI_API_KEY="your-key"
+
+#    Without credentials, the system uses template-based explanations and random embeddings.
+#    To explicitly disable LLM (e.g., if .env has dummy values):
+export AZURE_OPENAI_ENDPOINT=""
+export AZURE_OPENAI_API_KEY=""
+
+export DATABASE_URL="postgresql+asyncpg://slo:slo_dev_password@localhost:5432/slo_advisor"
+
+# 4. Run database migrations and seed data
+bash scripts/setup.sh
+
+# 5. Start the API server
+uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+> **Port conflict?** If you have a local PostgreSQL on port 5432, change the Docker
+> port mapping in `docker-compose.yml` to `"5433:5432"` and update `DATABASE_URL`
+> to use port 5433.
+
+### Verify the Setup
+
+```bash
+# Check services were seeded
+curl -s -H "X-API-Key: demo-api-key-123" http://localhost:8000/api/v1/services | python3 -m json.tool
+
+# Run the recommendation pipeline
+curl -s -X POST -H "X-API-Key: demo-api-key-123" http://localhost:8000/api/v1/pipeline/run | python3 -m json.tool
+
+# Get a recommendation
+curl -s -H "X-API-Key: demo-api-key-123" http://localhost:8000/api/v1/services/2/slo-recommendations | python3 -m json.tool
+```
+
+### Manual Test Cases
+
+See [MANUAL_TEST_CASES.md](MANUAL_TEST_CASES.md) for a comprehensive set of 38+ test cases
+covering authentication, services, dependencies, graph queries, pipeline execution,
+SLO actions, impact analysis, audit logs, and end-to-end workflows.
+
+Section 0 of that document includes curl commands to seed data from scratch if you
+need to start from a blank database.
+
 ## Running Tests
 
 ```bash
