@@ -1,0 +1,11 @@
+[
+  {"source": "critical-tier-template", "section": "CRITICAL tier services",
+   "text": "CRITICAL tier API services: recommended 99.9-99.95% availability, p95 latency < 200ms for read-heavy, < 500ms for write-heavy, error rate < 0.1%. These services have the highest blast radius and tightest error budgets. Any degradation immediately impacts end users.",
+   "tier": "CRITICAL"},
+  {"source": "important-tier-template", "section": "IMPORTANT tier services",
+   "text": "IMPORTANT tier services: recommended 99.5-99.9% availability, p95 latency < 500ms for APIs, < 1000ms for processing services, error rate 0.05-0.5%. These services support core business functions but have fallback paths available.",
+   "tier": "IMPORTANT"},
+  {"source": "standard-tier-template", "section": "STANDARD tier services",
+   "text": "STANDARD tier services: recommended 99.0-99.5% availability, p95 latency < 2000ms, error rate 0.1-1.0%. These are internal tools, batch processors, and non-customer-facing services where brief outages are tolerable.",
+   "tier": "STANDARD"}
+]

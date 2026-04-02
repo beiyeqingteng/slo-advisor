@@ -1,0 +1,18 @@
+[
+  {"source": "PROD-1234", "text": "PROD-1234 (2024-02-15): payment-service outage, 2hr duration. Root cause: external-payment-api timeout exceeding circuit breaker threshold. Affected: checkout-service, api-gateway, order-service. Resolution: Increased circuit breaker timeout from 1s to 3s, added fallback payment queue.",
+   "service_tags": ["payment-service", "checkout-service", "api-gateway", "external-payment-api"]},
+  {"source": "PROD-1301", "text": "PROD-1301 (2024-02-28): postgres-main connection pool exhaustion, 45min. Root cause: auth-service connection leak during peak traffic. Affected: all services depending on postgres-main. Resolution: Fixed connection leak, added connection pool monitoring alert.",
+   "service_tags": ["postgres-main", "auth-service", "user-service", "payment-service"]},
+  {"source": "PROD-1389", "text": "PROD-1389 (2024-03-05): search-service degraded performance, 3hr. Root cause: elasticsearch index corruption after failed reindex. Affected: api-gateway search endpoint, catalog-service. Resolution: Rebuilt index from replica, added pre-reindex snapshot.",
+   "service_tags": ["search-service", "elasticsearch", "api-gateway", "catalog-service"]},
+  {"source": "PROD-1402", "text": "PROD-1402 (2024-03-10): external-shipping-api intermittent 503s, 6hr. Root cause: provider maintenance window not communicated. Affected: shipping-service, order-service (async, low impact). Resolution: Added provider status page monitoring, shipping-service queue backfill.",
+   "service_tags": ["external-shipping-api", "shipping-service", "order-service"]},
+  {"source": "PROD-1455", "text": "PROD-1455 (2024-03-15): api-gateway latency spike, 30min. Root cause: checkout-service slow query during flash sale. Affected: all user-facing endpoints. Resolution: Added query timeout, checkout-service read replica for sale traffic.",
+   "service_tags": ["api-gateway", "checkout-service"]},
+  {"source": "PROD-1501", "text": "PROD-1501 (2024-03-20): notification-service email backlog, 4hr. Root cause: email-provider rate limiting during marketing campaign. Affected: notification-service only (SOFT dep from checkout). Resolution: Added rate limiting awareness, queue priority for transactional emails.",
+   "service_tags": ["notification-service", "email-provider"]},
+  {"source": "PROD-1523", "text": "PROD-1523 (2024-03-22): inventory-service stale cache, 1hr. Root cause: redis-cache eviction during memory pressure. Affected: checkout-service inventory checks, catalog-service stock display. Resolution: Increased Redis memory, added cache-miss fallback to postgres-main.",
+   "service_tags": ["inventory-service", "redis-cache", "checkout-service", "catalog-service"]},
+  {"source": "PROD-1567", "text": "PROD-1567 (2024-03-25): user-service authentication failures, 20min. Root cause: auth-service token validation hitting expired Redis entries after Redis restart. Affected: api-gateway, all authenticated endpoints. Resolution: Added token validation fallback to postgres-main, Redis warm-up on restart.",
+   "service_tags": ["user-service", "auth-service", "redis-cache", "api-gateway"]}
+]

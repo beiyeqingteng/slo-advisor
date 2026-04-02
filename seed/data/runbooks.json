@@ -1,0 +1,17 @@
+[
+  {"source": "payment-services-runbook", "section": "External API dependencies",
+   "text": "Payment services depending on external APIs should target availability at or below the external provider's published SLA. For external-payment-api (published SLA: 99.9% availability, 500ms p95 latency), downstream services like payment-service and checkout-service cannot realistically promise higher availability. Add circuit breakers with 3-second timeouts and retry with exponential backoff (max 2 retries).",
+   "service_tags": ["payment-service", "checkout-service", "external-payment-api"], "tier": "CRITICAL"},
+  {"source": "database-reliability-guide", "section": "PostgreSQL SLO guidance",
+   "text": "PostgreSQL instances serving as primary datastores for CRITICAL services should target 99.99% availability with p95 read latency under 10ms and p95 write latency under 50ms. Use connection pooling (PgBouncer) and read replicas. Monitor replication lag as a leading indicator of availability risk.",
+   "service_tags": ["postgres-main"], "tier": "CRITICAL"},
+  {"source": "api-gateway-runbook", "section": "Gateway reliability",
+   "text": "The API gateway is the entry point for all user traffic. Its SLO is bounded by the composite availability of all HARD dependencies. With 4+ critical downstream services, the gateway's realistic availability ceiling drops significantly due to the product formula. Target 99.9% availability with aggressive circuit breaking on each downstream service. P95 latency should include the sum of all serial dependency latencies plus 50ms gateway overhead.",
+   "service_tags": ["api-gateway"], "tier": "CRITICAL"},
+  {"source": "microservice-slo-handbook", "section": "Error budget best practices",
+   "text": "Target error budget consumption between 50-70% over a 30-day window. Below 50% suggests the SLO is too loose and the team is over-investing in reliability. Above 90% means the SLO is too tight and the team is constantly firefighting. Adjust headroom factors per tier: CRITICAL (1.10x), IMPORTANT (1.15x), STANDARD (1.20x).",
+   "tier": null},
+  {"source": "external-dependency-guide", "section": "Managing external SLAs",
+   "text": "External service dependencies should be modeled with their published SLA as a fixed constraint. Never set an internal service's SLO higher than what its external dependencies can support. For shipping APIs, typical SLAs are 99.5-99.9% availability with 1-2s latency. Build async processing queues to decouple from external latency spikes.",
+   "service_tags": ["external-shipping-api", "external-payment-api"]}
+]

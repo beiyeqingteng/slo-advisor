@@ -1,0 +1,22 @@
+[
+  {"service_name": "api-gateway", "tier": "CRITICAL", "owner": "platform-team", "type": "INTERNAL"},
+  {"service_name": "checkout-service", "tier": "IMPORTANT", "owner": "payments-team", "type": "INTERNAL"},
+  {"service_name": "payment-service", "tier": "CRITICAL", "owner": "payments-team", "type": "INTERNAL"},
+  {"service_name": "inventory-service", "tier": "IMPORTANT", "owner": "inventory-team", "type": "INTERNAL"},
+  {"service_name": "user-service", "tier": "CRITICAL", "owner": "identity-team", "type": "INTERNAL"},
+  {"service_name": "notification-service", "tier": "STANDARD", "owner": "comms-team", "type": "INTERNAL"},
+  {"service_name": "search-service", "tier": "IMPORTANT", "owner": "search-team", "type": "INTERNAL"},
+  {"service_name": "recommendation-engine", "tier": "STANDARD", "owner": "ml-team", "type": "INTERNAL"},
+  {"service_name": "order-service", "tier": "CRITICAL", "owner": "orders-team", "type": "INTERNAL"},
+  {"service_name": "shipping-service", "tier": "IMPORTANT", "owner": "logistics-team", "type": "INTERNAL"},
+  {"service_name": "analytics-service", "tier": "STANDARD", "owner": "data-team", "type": "INTERNAL"},
+  {"service_name": "external-payment-api", "tier": "CRITICAL", "owner": "external", "type": "EXTERNAL"},
+  {"service_name": "external-shipping-api", "tier": "IMPORTANT", "owner": "external", "type": "EXTERNAL"},
+  {"service_name": "postgres-main", "tier": "CRITICAL", "owner": "platform-team", "type": "DATASTORE"},
+  {"service_name": "redis-cache", "tier": "IMPORTANT", "owner": "platform-team", "type": "DATASTORE"},
+  {"service_name": "elasticsearch", "tier": "IMPORTANT", "owner": "platform-team", "type": "DATASTORE"},
+  {"service_name": "email-provider", "tier": "STANDARD", "owner": "external", "type": "EXTERNAL"},
+  {"service_name": "cdn-service", "tier": "IMPORTANT", "owner": "platform-team", "type": "INTERNAL"},
+  {"service_name": "auth-service", "tier": "CRITICAL", "owner": "identity-team", "type": "INTERNAL"},
+  {"service_name": "catalog-service", "tier": "IMPORTANT", "owner": "catalog-team", "type": "INTERNAL"}
+]
