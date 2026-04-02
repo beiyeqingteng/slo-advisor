@@ -5,7 +5,7 @@ and recommends appropriate SLOs.
 
 ## Quick Start (GitHub Codespaces)
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/YOUR_USERNAME/slo-advisor)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/beiyeqingteng/slo-advisor)
 
 1. Click the badge above (or go to Code > Codespaces > New codespace)
 2. Set two Codespace secrets (Settings > Codespaces > Secrets):
