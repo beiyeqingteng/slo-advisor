@@ -13,16 +13,17 @@ async def retrieve_by_embedding(
     if threshold is None:
         threshold = settings.similarity_threshold
 
+    embedding_str = "[" + ",".join(str(x) for x in query_embedding) + "]"
     result = await session.execute(
         text("""
             SELECT id, document_type, source_name, section_title, chunk_text,
-                   1 - (embedding <=> :embedding::vector) AS similarity
+                   1 - (embedding <=> cast(:embedding AS vector)) AS similarity
             FROM knowledge_chunks
-            WHERE document_type IN ('runbook', 'slo_template')
-              AND 1 - (embedding <=> :embedding::vector) > :threshold
-            ORDER BY embedding <=> :embedding::vector
+            WHERE document_type IN ('RUNBOOK', 'SLO_TEMPLATE')
+              AND 1 - (embedding <=> cast(:embedding AS vector)) > :threshold
+            ORDER BY embedding <=> cast(:embedding AS vector)
         """),
-        {"embedding": str(query_embedding), "threshold": threshold},
+        {"embedding": embedding_str, "threshold": threshold},
     )
     rows = result.mappings().all()
     return [
@@ -51,7 +52,7 @@ async def retrieve_by_fts(
         SELECT id, source_name, chunk_text,
                ts_rank(tsv, to_tsquery(:query)) AS rank
         FROM knowledge_chunks
-        WHERE document_type = 'incident'
+        WHERE document_type = 'INCIDENT'
           AND tsv @@ to_tsquery(:query)
         ORDER BY ts_rank(tsv, to_tsquery(:query)) DESC
     """)

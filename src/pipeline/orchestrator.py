@@ -161,23 +161,39 @@ async def run_full_pipeline(session: AsyncSession, graph_store: GraphStore) -> i
             rec_id = f"rec-{service_id}-{now.strftime('%Y%m%d%H%M')}"
             data_window = f"{(now - timedelta(days=30)).strftime('%Y-%m-%d')} to {now.strftime('%Y-%m-%d')}"
 
-            rec = Recommendation(
-                service_id=service_id,
-                recommendation_id=rec_id,
-                data_window=data_window,
-                confidence=result["confidence"]["band"],
-                targets=result["targets"],
-                constraint_envelope=result["envelope"],
-                error_budget={"projected_consumption_pct": result["error_budget_consumption"]},
-                explanation=result["explanation"],
-                data_sources=result["data_sources"],
-                flags=result["flags"],
-            )
-            await session.merge(rec)
+            existing_rec = (await session.execute(
+                select(Recommendation).where(Recommendation.service_id == service_id)
+            )).scalar_one_or_none()
+
+            if existing_rec:
+                existing_rec.recommendation_id = rec_id
+                existing_rec.data_window = data_window
+                existing_rec.confidence = result["confidence"]["band"]
+                existing_rec.targets = result["targets"]
+                existing_rec.constraint_envelope = result["envelope"]
+                existing_rec.error_budget = {"projected_consumption_pct": result["error_budget_consumption"]}
+                existing_rec.explanation = result["explanation"]
+                existing_rec.data_sources = result["data_sources"]
+                existing_rec.flags = result["flags"]
+                existing_rec.generated_at = now
+            else:
+                session.add(Recommendation(
+                    service_id=service_id,
+                    recommendation_id=rec_id,
+                    data_window=data_window,
+                    confidence=result["confidence"]["band"],
+                    targets=result["targets"],
+                    constraint_envelope=result["envelope"],
+                    error_budget={"projected_consumption_pct": result["error_budget_consumption"]},
+                    explanation=result["explanation"],
+                    data_sources=result["data_sources"],
+                    flags=result["flags"],
+                ))
             count += 1
 
         except Exception:
             logger.exception(f"Pipeline failed for {service_name}")
+            await session.rollback()
 
     await session.commit()
     return count
