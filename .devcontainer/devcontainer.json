@@ -1,0 +1,31 @@
+{
+  "name": "SLO Advisor",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/slo-advisor",
+  "features": {
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.12"
+    }
+  },
+  "postCreateCommand": "pip install -e '.[dev]'",
+  "postStartCommand": "bash scripts/setup.sh",
+  "forwardPorts": [8000, 5432],
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance"
+      ],
+      "settings": {
+        "python.testing.pytestEnabled": true
+      }
+    }
+  },
+  "portsAttributes": {
+    "8000": {
+      "label": "SLO Advisor API",
+      "onAutoForward": "openBrowser"
+    }
+  }
+}
